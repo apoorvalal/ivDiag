@@ -2,7 +2,7 @@
 
 ## v1.1.0
 
-[In development, not yet on CRAN.]{.text-muted}
+[On GitHub (`dev`) since 2026-12-22; not yet on CRAN.]{.text-muted}
 
 **Changes that affect results**
 
