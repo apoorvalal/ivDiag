@@ -1,5 +1,13 @@
 # Changelog {#sec-changelog .unnumbered}
 
+## v1.1.0
+
+[In development, not yet on CRAN.]{.text-muted}
+
+**Changes that affect results**
+
+* **AR test with controls and fixed effects.** `AR_test()` (and so `ivDiag()`) now keeps the controls and fixed effects in the AR regressions, as the first stage and 2SLS do. Earlier versions partialled them out first, so the robust or clustered variance did not count them and was usually too small, the second degrees of freedom was too large, and the test rejected too often. The difference is largest with many fixed effects relative to the sample size. In a simulated panel with 300 units, 4 periods and two-way fixed effects, the robust AR *F* statistic changes from 4.2954 (*p* = 0.038) to 3.2090 (*p* = 0.074). With clustered SEs and fixed effects nested in the clusters, the second degrees of freedom is now at most the number of clusters minus one, as `felm()` reports for the full regression, which can raise the *p*-value noticeably when there are few clusters, even when *F* does not change. Designs without controls and fixed effects, and every other statistic, are unchanged. In this manual, the AR results of the two examples with controls change slightly: the ends of the set move by less than 0.002, in the Guiso, Sapienza and Zingales example (from [3.0349, 5.7512] to [3.0341, 5.7526]) and in the fuzzy RD simulation (@sec-rd; from [0.7488, 2.1468] to [0.7483, 2.1470]). (#30, thanks [\@charlescoverdale](https://github.com/charlescoverdale))
+
 ## v1.0.9
 
 [On CRAN since 2026-11-12.]{.text-muted}

@@ -1,3 +1,17 @@
+# ivDiag 1.1.0
+* `AR_test()` (and so `ivDiag()`) now counts the controls and fixed effects in the AR test
+  (#30, by Charles Coverdale). Earlier versions partialled them out first, so the robust or
+  clustered variance did not count them and was usually too small, the second degrees of
+  freedom was too large, and the test rejected too often. The difference is largest with
+  many fixed effects relative to the sample size. Example: a simulated panel with 300
+  units, 4 periods and two-way fixed effects, robust SEs: F 4.2954 (p = 0.038) before,
+  3.2090 (p = 0.074) now.
+* With clustered SEs and fixed effects nested in the clusters, the second degrees of
+  freedom of the AR test is now at most the number of clusters minus one, as `felm()`
+  reports for the full regression. With few clusters this can raise the p-value noticeably
+  even when F does not change.
+* Results without controls and fixed effects are unchanged, as are all other statistics.
+
 # ivDiag 1.0.9
 * Cluster bootstrap with a factor clustering variable that has unused levels (#24,
   reported by Leo Y. Yang). `ivDiag()` drew clusters from those present in the data but

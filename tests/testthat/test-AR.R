@@ -123,3 +123,37 @@ test_that("controls and fixed effects count in the robust and clustered variance
     }
   }
 })
+
+# One and two instruments, weighted and not, robust and clustered, with two-way
+# fixed effects: F, df2 and the ends of the set match felm's full regression.
+test_that("AR test matches the full regression with two instruments and weights", {
+  set.seed(11)
+  G <- 100; Tt <- 4; n <- G * Tt
+  id <- rep(1:G, each = Tt); tt <- rep(1:Tt, G); a <- rnorm(G)[id]
+  z1 <- rnorm(n) + 0.5 * a; z2 <- rnorm(n) - 0.3 * a; w <- rnorm(n); u <- rnorm(n)
+  d <- 0.3 * z1 + 0.25 * z2 + a + 0.4 * w + 0.5 * u + rnorm(n)
+  df <- data.frame(y = 0.5 * d + a + w + u * (1 + 0.5 * abs(z1)), d = d, z1 = z1, z2 = z2,
+                   w = w, wt = runif(n, 0.5, 2), id = factor(id), tt = factor(tt))
+  # F and df2 of the full regression of y - b * d on the instruments, controls and FE
+  full_F <- function(b, Z, cl, wt) {
+    df$yb <- df$y - b * df$d
+    f <- as.formula(paste("yb ~", paste(c(Z, "w"), collapse = " + "), "| id + tt | 0 |",
+                          if (is.null(cl)) 0 else cl))
+    m <- if (is.null(wt)) lfe::felm(f, df) else lfe::felm(f, df, weights = df[[wt]])
+    V <- (if (is.null(cl)) m$robustvcv else m$clustervcv)[Z, Z, drop = FALSE]
+    bz <- m$coefficients[Z, 1]
+    c(sum(bz * solve(V, bz)) / length(Z), m$df.residual)
+  }
+  for (Z in list("z1", c("z1", "z2"))) for (cl in list(NULL, "id")) for (wt in list(NULL, "wt")) {
+    ar <- suppressMessages(AR_test(df, "y", "d", Z, "w", FE = c("id", "tt"), cl = cl,
+                                   weights = wt, prec = 8))
+    ref <- full_F(0, Z, cl, wt)
+    expect_equal(unname(ar$Fstat[c("F", "df2")]), ref, tolerance = 1e-6)
+    # the ends of the set are where the full regression's p-value equals alpha
+    expect_true(ar$bounded)
+    for (b in ar$ci) {
+      r <- full_F(b, Z, cl, wt)
+      expect_equal(pf(r[1], length(Z), r[2], lower.tail = FALSE), 0.05, tolerance = 1e-4)
+    }
+  }
+})

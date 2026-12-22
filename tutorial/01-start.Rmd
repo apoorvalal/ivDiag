@@ -10,7 +10,7 @@ knitr::opts_chunk$set(echo = TRUE, cache = TRUE)
 |-------------------|-------------------|----------------|-------------------------------------------|
 | CRAN | 1.0.9 | 2026-11-12 | Default release: cluster bootstrap fixed for factor clustering variables with unused levels; see the [Changelog](aa-changelog.html) |
 | GitHub (`master`) | 1.0.9 | 2026-11-12 | Same as CRAN |
-| GitHub (`dev`) | 1.0.9 | 2026-11-12 | Same as CRAN |
+| GitHub (`dev`) | 1.1.0 | 2026-12-22 | AR test counts controls and fixed effects; see the [Changelog](aa-changelog.html) |
 
 New versions are tested and merged into the `dev` branch first. After CRAN accepts a release, `dev` is merged into `master`, so `master` matches CRAN.
 
