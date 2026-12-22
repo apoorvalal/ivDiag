@@ -24,6 +24,15 @@
 #'   or empty. With several instruments the AR statistic is evaluated on the
 #'   whole real line (after the change of variable \eqn{\beta_0 = \tan\theta})
 #'   and each boundary is refined by root finding.
+#'
+#'   Controls and fixed effects stay in the AR regressions, as they do in the
+#'   first stage and 2SLS, so the robust or clustered variance and the second
+#'   degrees of freedom count them. \code{df2} is the residual degrees of
+#'   freedom that \code{felm} reports for the full regression. With a fixed
+#'   effect nested in a cluster variable, it is the smaller of two numbers: the
+#'   number of clusters minus one (for several cluster variables, the smallest
+#'   number of clusters minus one) and the usual residual degrees of freedom.
+#'   Otherwise it is the usual residual degrees of freedom.
 #' @return A list with \code{Fstat} (the AR test of \eqn{\beta = 0}) and, when
 #'   \code{CI = TRUE}, \code{ci} (the end points of the set, in increasing
 #'   order, with \code{-Inf}/\code{Inf} for unbounded pieces), \code{ci.print},
@@ -48,8 +57,8 @@ AR_test = function(
   # first stage and 2SLS do, so that the small-sample factor of the robust or
   # clustered variance counts them. Partialling them out first gives the same
   # coefficients and residuals, but felm then sees only the instruments and the
-  # intercept, and the variance is too small when there are many fixed effects
-  # or controls.
+  # intercept, and the variance is usually too small when there are many fixed
+  # effects or controls.
   d <- data
 
   # AR test of beta = 0
@@ -64,6 +73,7 @@ AR_test = function(
     s <- ivfit$se
     if (!is.finite(b0)) b0 <- 0
     if (!is.finite(s) || s <= 0) s <- 1
+    # second degrees of freedom of the full regression (see @details)
     df2 <- Fstat[3]
     crit <- qf(1 - alpha, p_iv, df2)
     q <- AR_pieces(d = d, Y = Y, D = D, Z = Z, cl = cl, weights = weights, b0 = b0, s = s,

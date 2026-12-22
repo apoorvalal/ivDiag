@@ -1,26 +1,26 @@
 ## Submission
 
-ivDiag 1.0.9 (update of 1.0.8).
+ivDiag 1.1.0 (update of 1.0.9, published 2026-11-12).
 
-* Fixes a bug that changes results: with a factor clustering variable that has unused
-  levels, the cluster bootstrap looked up the wrong rows for the clusters it drew, so
-  bootstrap standard errors, intervals, p-values and the bootstrapped F statistic were
-  wrong. Reported by a user (GitHub issue #24). Each drawn cluster now gets its own rows;
-  results without unused factor levels are unchanged. New tests cover the case.
+* Fixes a bug that changes results: the Anderson-Rubin test (`AR_test()`, and so
+  `ivDiag()`) partialled out the controls and fixed effects before the AR regression, so
+  the robust or clustered variance and the second degrees of freedom did not count them.
+  The variance was usually too small and the second degrees of freedom too large, so
+  the test rejected too often, most when the design has many fixed effects relative to
+  the sample size. Reported and fixed by a user (GitHub pull request #30). Designs without
+  controls and fixed effects, and all other statistics, are unchanged. New tests compare
+  the test with the full regression.
 
 ## Test environments
 
-* local: macOS (aarch64), R 4.5.3
+* local: macOS (aarch64), R 4.6.1
 * win-builder: Windows Server 2022 (x86_64), R-devel --- TODO before submitting
 * macbuilder: macOS, R-release --- TODO before submitting
 
 ## R CMD check results
 
-Local `R CMD check --as-cran`: 0 errors | 0 warnings | 0 notes.
-win-builder: TODO; expected 1 note:
-
-* Days since last update: 1.0.8 was published on 2026-11-02. We are sorry for the quick
-  update: 1.0.9 fixes a bug that gives users wrong bootstrap results (see above).
+Local `R CMD check --as-cran` (R 4.6.1): 0 errors | 0 warnings | 0 notes.
+win-builder: TODO.
 
 ## Notes for the reviewer
 
