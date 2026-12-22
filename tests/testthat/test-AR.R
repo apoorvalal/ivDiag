@@ -89,3 +89,37 @@ test_that("Hager and Krakowski (2022), column 1: two rays", {
   expect_false(ar$bounded)
   expect_match(ar$ci.print, "^\\(-Inf, -1\\.16[0-9]*\\] Union \\[0\\.06[0-9]*, Inf\\)$")
 })
+
+# The AR statistic must be the one felm gives for the full regression of
+# Y - beta * D on the instruments, controls and fixed effects: the small-sample
+# factor of the robust or clustered variance counts the controls and fixed
+# effects, as it does for the first stage and 2SLS.
+test_that("controls and fixed effects count in the robust and clustered variance", {
+  set.seed(7)
+  G <- 150; Tt <- 4; n <- G * Tt
+  id <- rep(1:G, each = Tt); tt <- rep(1:Tt, G); a <- rnorm(G)[id]
+  z <- rnorm(n) + 0.5 * a; e <- rnorm(n) * (1 + 0.5 * abs(z)); w <- rnorm(n)
+  d <- 0.25 * z + a + 0.4 * w + rnorm(n) + 0.5 * e
+  df <- data.frame(y = 0.5 * d + a + w + e, d = d, z = z, w = w,
+                   id = factor(id), tt = factor(tt))
+  full_F <- function(b, cl) {
+    df$yb <- df$y - b * df$d
+    f <- if (is.null(cl)) yb ~ z + w | id + tt else yb ~ z + w | id + tt | 0 | id
+    m <- lfe::felm(f, data = df)
+    V <- if (is.null(cl)) m$robustvcv else m$clustervcv
+    c(F = unname(coef(m)["z"]^2 / V["z", "z"]), df = m$df.residual)
+  }
+  for (cl in list(NULL, "id")) {
+    ar <- suppressMessages(AR_test(df, "y", "d", "z", "w", FE = c("id", "tt"), cl = cl, prec = 8))
+    ref <- full_F(0, cl)
+    expect_equal(unname(ar$Fstat["F"]), ref[["F"]], tolerance = 1e-6)
+    expect_equal(unname(ar$Fstat["df2"]), ref[["df"]])
+    # the ends of the set are where the full regression's p-value is alpha
+    expect_true(ar$bounded)
+    crit <- qf(0.95, 1, ref[["df"]])
+    for (b in ar$ci) {
+      expect_lt(full_F(b - 1e-4 * sign(b - mean(ar$ci)), cl)[["F"]], crit)
+      expect_gt(full_F(b + 1e-4 * sign(b - mean(ar$ci)), cl)[["F"]], crit)
+    }
+  }
+})

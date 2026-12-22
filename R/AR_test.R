@@ -44,18 +44,16 @@ AR_test = function(
   data <- data[complete.cases(data), ]
   p_iv <- length(Z)
 
-  # residualise
-  Ytil = suppressWarnings(partialer(Y, X = X, FE = FE, data = data, weights = weights))
-  Dtil = suppressWarnings(partialer(D, X = X, FE = FE, data = data, weights = weights))
-  Ztil = matrix(NA, nrow = nrow(data), ncol = p_iv)
-  for (i in 1:length(Z)) {
-    Ztil[, i] = suppressWarnings(partialer(Z[i], X = X, FE = FE, data = data, weights = weights))
-  }
-  d <- cbind.data.frame(Ytil, Dtil, Ztil, data[, c(cl, weights)])
-  colnames(d) <- c(Y, D, Z, cl, weights)
+  # The AR regressions keep the controls and fixed effects in the model, as the
+  # first stage and 2SLS do, so that the small-sample factor of the robust or
+  # clustered variance counts them. Partialling them out first gives the same
+  # coefficients and residuals, but felm then sees only the instruments and the
+  # intercept, and the variance is too small when there are many fixed effects
+  # or controls.
+  d <- data
 
   # AR test of beta = 0
-  Fstat <- AR_one(0, d = d, Y = Y, D = D, Z = Z, cl = cl, weights = weights)
+  Fstat <- AR_one(0, d = d, Y = Y, D = D, Z = Z, cl = cl, weights = weights, X = X, FE = FE)
 
   # Confidence set
   if (CI == TRUE) {
@@ -68,7 +66,8 @@ AR_test = function(
     if (!is.finite(s) || s <= 0) s <- 1
     df2 <- Fstat[3]
     crit <- qf(1 - alpha, p_iv, df2)
-    q <- AR_pieces(d = d, Y = Y, D = D, Z = Z, cl = cl, weights = weights, b0 = b0, s = s)
+    q <- AR_pieces(d = d, Y = Y, D = D, Z = Z, cl = cl, weights = weights, b0 = b0, s = s,
+                   X = X, FE = FE)
     if (q$exact == TRUE && p_iv == 1) {
       sets <- AR_set_quadratic(q, crit)
     } else if (q$exact == TRUE) {
@@ -82,7 +81,8 @@ AR_test = function(
       Ffun <- function(theta) {
         t <- tan(pmax(pmin(theta, pi / 2 - 1e-6), -pi / 2 + 1e-6))
         sapply(t, function(tt) {
-          AR_one(b0 + s * tt, d = d, Y = Y, D = D, Z = Z, cl = cl, weights = weights)[1]
+          AR_one(b0 + s * tt, d = d, Y = Y, D = D, Z = Z, cl = cl, weights = weights,
+                 X = X, FE = FE)[1]
         })
       }
       sets <- AR_set_theta(Ffun, crit, ngrid = 801)
@@ -104,11 +104,12 @@ AR_test = function(
   return(out)
 }
 
-# AR test of a single value beta on the residualised data
-AR_one <- function(beta, d, Y, D, Z, cl, weights) {
+# AR test of a single value beta: regression of Y - beta * D on the instruments,
+# with the controls X and fixed effects FE (if any) in the model
+AR_one <- function(beta, d, Y, D, Z, cl, weights, X = NULL, FE = NULL) {
   d[, Y] <- d[, Y] - beta * d[, D]
   p_iv <- length(Z)
-  reg <- OLS(data = d, Y = Y, D = Z, X = NULL, FE = NULL, cl = cl, weights = weights)
+  reg <- OLS(data = d, Y = Y, D = Z, X = X, FE = FE, cl = cl, weights = weights)
   coef <- reg$coef
   vcov <- reg$vcv
   df2 <- reg$df
@@ -124,11 +125,11 @@ AR_one <- function(beta, d, Y, D, Z, cl, weights) {
 # coef(t) = a0 + a1 t, and their variance (robust, clustered, weighted) is
 # quadratic, V(t) = v0 + v1 t + v2 t^2. Recover both from the regressions at
 # t = -1, 0, 1, then check them at t = 2.5.
-AR_pieces <- function(d, Y, D, Z, cl, weights, b0, s) {
+AR_pieces <- function(d, Y, D, Z, cl, weights, b0, s, X = NULL, FE = NULL) {
   fit <- function(t) {
     dd <- d
     dd[, Y] <- dd[, Y] - (b0 + s * t) * dd[, D]
-    reg <- OLS(data = dd, Y = Y, D = Z, X = NULL, FE = NULL, cl = cl, weights = weights)
+    reg <- OLS(data = dd, Y = Y, D = Z, X = X, FE = FE, cl = cl, weights = weights)
     list(coef = c(reg$coef), vcv = as.matrix(reg$vcv))
   }
   m <- fit(-1); z <- fit(0); p <- fit(1)
